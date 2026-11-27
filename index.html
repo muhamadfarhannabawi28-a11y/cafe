@@ -44,11 +44,28 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #qr-print-area, #qr-print-area * {
+        visibility: visible;
+      }
+      #qr-print-area {
+        position: fixed;
+        inset: 0;
+        background: #ffffff !important;
+        color: #000000 !important;
+        display: flex !important;
+        align-items: center;
+        justify-content: center;
+      }
+    }
   </style>
 </head>
 <body class="font-sans antialiased selection:bg-gold-500 selection:text-obsidian pb-32">
 
-  <!-- HEADER MEWAH -->
+  <!-- HEADER UTAMA -->
   <header class="sticky top-0 z-30 bg-obsidian/90 backdrop-blur-md border-b border-white/10">
     <div class="max-w-3xl mx-auto px-4 py-4 flex items-center justify-between">
       <div>
@@ -70,8 +87,22 @@
       </div>
     </div>
 
-    <!-- FILTER KATEGORI -->
-    <div class="max-w-3xl mx-auto px-4 pb-3 flex gap-2 overflow-x-auto no-scrollbar" id="category-tabs"></div>
+    <!-- PENCARIAN & FILTER KATEGORI -->
+    <div class="max-w-3xl mx-auto px-4 pb-3 space-y-2.5">
+      <div class="relative">
+        <input type="text" id="menu-search" oninput="handleSearchInput(this.value)"
+          placeholder="Cari menu kopi, makanan, atau pastry..."
+          class="w-full bg-charcoal border border-white/10 focus:border-gold-500/60 rounded-xl pl-9 pr-8 py-2 text-xs sm:text-sm text-cream placeholder:text-cream/40 outline-none transition" />
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4 text-cream/40 absolute left-3 top-1/2 -translate-y-1/2" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35m0 0A7.5 7.5 0 104.5 4.5a7.5 7.5 0 0012.15 12.15z" />
+        </svg>
+        <button id="clear-search-btn" onclick="clearSearch()" class="hidden text-xs text-cream/50 hover:text-cream absolute right-3 top-1/2 -translate-y-1/2">
+          ✕
+        </button>
+      </div>
+
+      <div class="flex gap-2 overflow-x-auto no-scrollbar" id="category-tabs"></div>
+    </div>
   </header>
 
   <!-- BANNER SAMBUTAN -->
@@ -80,15 +111,15 @@
       <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <span class="inline-block text-[11px] uppercase tracking-widest text-gold-400 bg-gold-500/10 border border-gold-500/20 px-2.5 py-0.5 rounded-full mb-2">
-            Self-Service Table Order
+            Pemesanan Meja Mandiri
           </span>
           <h2 class="font-serif text-2xl sm:text-3xl font-bold text-cream">Selamat Datang di Meja <span id="banner-table" class="text-gold-400">01</span></h2>
           <p class="text-xs sm:text-sm text-cream/70 mt-1 max-w-md">
-            Pilih hidangan & racikan kopi favorit Anda. Total harga terhitung otomatis dan pesanan langsung diteruskan ke barista kami.
+            Pilih hidangan dan minuman favorit Anda. Total harga terhitung otomatis dan rekap pesanan langsung terkirim ke WhatsApp karyawan.
           </p>
         </div>
         <div class="text-left sm:text-right shrink-0 border-t sm:border-t-0 pt-3 sm:pt-0 border-white/10">
-          <p class="text-[11px] uppercase tracking-wider text-cream/50">Waktu Sekarang</p>
+          <p class="text-[11px] uppercase tracking-wider text-cream/50">Jam Sekarang</p>
           <p id="live-clock" class="text-base font-semibold text-gold-400 tabular-nums">--:-- WIB</p>
         </div>
       </div>
@@ -98,11 +129,18 @@
   <!-- DAFTAR MENU -->
   <main class="max-w-3xl mx-auto px-4 pt-4">
     <div id="menu-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-4"></div>
+    <div id="empty-menu-state" class="hidden text-center py-12 bg-charcoal/50 border border-white/10 rounded-2xl mt-2">
+      <p class="font-serif text-xl text-cream">Menu tidak ditemukan</p>
+      <p class="text-xs text-cream/50 mt-1">Coba kata kunci lain atau pilih kategori Semua.</p>
+      <button onclick="resetFilters()" class="mt-3 text-xs font-bold text-obsidian bg-gold-500 px-4 py-2 rounded-xl">
+        Tampilkan Semua Menu
+      </button>
+    </div>
   </main>
 
-  <!-- FLOATING CART BAR -->
+  <!-- BILAH KERANJANG MENGAMBANG -->
   <div id="floating-cart" class="fixed bottom-0 inset-x-0 z-40 p-4 transition-transform duration-300 translate-y-full">
-    <div class="max-w-3xl mx-auto bg-espresso/95 backdrop-blur-lg border border-gold-500/40 rounded-2xl p-4 shadow-2xl shadow-black/80 flex items-center justify-between gap-4">
+    <div class="max-w-3xl mx-auto bg-espresso/95 backdrop-blur-lg border border-gold-500/40 rounded-2xl p-4 shadow-2xl shadow-black/80 flex items-center justify-between gap-3">
       <div>
         <div class="flex items-center gap-2">
           <span id="cart-total-qty" class="bg-gold-500 text-obsidian text-xs font-bold px-2 py-0.5 rounded-full">0 Item</span>
@@ -111,23 +149,31 @@
         <p class="text-lg sm:text-xl font-bold text-gold-400 mt-0.5" id="cart-total-price">Rp 0</p>
       </div>
 
-      <button onclick="openCheckoutModal()" class="bg-gold-500 hover:bg-gold-400 active:scale-[0.98] text-obsidian font-bold text-sm sm:text-base px-6 py-3 rounded-xl transition flex items-center gap-2 shadow-lg shadow-gold-500/20">
-        <span>Lanjut Bayar</span>
-        <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
-          <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
-        </svg>
-      </button>
+      <div class="flex items-center gap-2">
+        <button onclick="clearCart()" title="Kosongkan Keranjang" class="p-3 rounded-xl bg-white/5 hover:bg-rose-500/20 text-cream/70 hover:text-rose-300 border border-white/10 transition">
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
+          </svg>
+        </button>
+
+        <button onclick="openCheckoutModal()" class="bg-gold-500 hover:bg-gold-400 active:scale-[0.98] text-obsidian font-bold text-sm sm:text-base px-5 py-3 rounded-xl transition flex items-center gap-2 shadow-lg shadow-gold-500/20">
+          <span>Lanjut Bayar</span>
+          <svg xmlns="http://www.w3.org/2000/svg" class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M14 5l7 7m0 0l-7 7m7-7H3" />
+          </svg>
+        </button>
+      </div>
     </div>
   </div>
 
-  <!-- MODAL CHECKOUT & KONFIRMASI SCREENSHOT PEMBAYARAN -->
+  <!-- MODAL CHECKOUT & KONFIRMASI PEMBAYARAN -->
   <div id="checkout-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4">
     <div class="bg-charcoal border border-white/15 w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
       
       <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between bg-obsidian/50">
         <div>
           <h3 class="font-serif text-2xl font-bold text-cream">Konfirmasi Pesanan</h3>
-          <p class="text-xs text-gold-400">Meja <span id="modal-table">01</span> • Pesanan Langsung ke Barista</p>
+          <p class="text-xs text-gold-400">Meja <span id="modal-table">01</span> • Rekap Masuk ke WhatsApp Karyawan</p>
         </div>
         <button onclick="closeCheckoutModal()" class="p-2 rounded-full bg-white/5 hover:bg-white/10 text-cream/70">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -150,22 +196,22 @@
           </div>
 
           <div>
-            <label class="block text-xs uppercase tracking-wider text-cream/70 font-semibold mb-1.5">
-              Catatan Pesanan (Opsional)
-            </label>
-            <input type="text" id="order-notes" placeholder="Contoh: Less sugar, es dipisah..." 
-              class="w-full bg-obsidian border border-white/15 focus:border-gold-500 rounded-xl px-4 py-2.5 text-sm text-cream placeholder:text-cream/30 outline-none transition" />
+            <p class="text-xs uppercase tracking-wider text-cream/70 font-semibold mb-2">Rincian Menu & Catatan Item</p>
+            <div id="checkout-items-list" class="space-y-3 bg-obsidian/70 border border-white/10 rounded-2xl p-4"></div>
           </div>
 
           <div>
-            <p class="text-xs uppercase tracking-wider text-cream/70 font-semibold mb-2">Rincian Menu</p>
-            <div id="checkout-items-list" class="space-y-2.5 bg-obsidian/70 border border-white/10 rounded-2xl p-4"></div>
+            <label class="block text-xs uppercase tracking-wider text-cream/70 font-semibold mb-1.5">
+              Catatan Umum Pesanan (Opsional)
+            </label>
+            <input type="text" id="order-notes" placeholder="Contoh: Antar bersamaan, butuh tisu tambahan..." 
+              class="w-full bg-obsidian border border-white/15 focus:border-gold-500 rounded-xl px-4 py-2.5 text-sm text-cream placeholder:text-cream/30 outline-none transition" />
           </div>
 
           <div class="bg-espresso/80 border border-gold-500/30 rounded-2xl p-4 flex items-center justify-between">
             <div>
               <p class="text-xs text-cream/60">Total Keseluruhan Menu</p>
-              <p class="text-xs text-emerald-400 mt-0.5">Sudah termasuk pajak & layanan</p>
+              <p class="text-xs text-emerald-400 mt-0.5">Nominal otomatis terhitung</p>
             </div>
             <p id="checkout-grand-total" class="text-2xl font-bold text-gold-400">Rp 0</p>
           </div>
@@ -175,16 +221,24 @@
           </button>
         </div>
 
-        <!-- LANGKAH 2: NOMOR DANA, NOMINAL OTOMATIS & UPLOAD SCREENSHOT BUKTI BAYAR -->
+        <!-- LANGKAH 2: NOMOR DANA, NOMINAL OTOMATIS & SCREENSHOT BUKTI BAYAR -->
         <div id="step-payment-info" class="hidden space-y-5">
           <div class="text-center space-y-1">
             <span class="inline-block text-[11px] uppercase tracking-widest bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-3 py-1 rounded-full font-semibold">
-              Menunggu Pembayaran
+              Langkah Pembayaran DANA
             </span>
-            <h4 class="font-serif text-2xl font-bold text-cream pt-1">Transfer via DANA</h4>
-            <p class="text-xs text-cream/60">Transfer sesuai nominal lalu unggah screenshot bukti pembayaran</p>
+            <h4 class="font-serif text-2xl font-bold text-cream pt-1">Transfer ke DANA Kafe</h4>
+            <p class="text-xs text-cream/60">Ikuti 3 langkah singkat berikut agar pesanan cepat diproses</p>
           </div>
 
+          <!-- Panduan Singkat 3 Langkah -->
+          <div class="bg-obsidian/80 border border-white/10 rounded-2xl p-3.5 text-xs text-cream/75 space-y-1.5">
+            <p><span class="text-gold-400 font-bold">1.</span> Transfer sesuai nominal keseluruhan ke nomor DANA di bawah.</p>
+            <p><span class="text-gold-400 font-bold">2.</span> Unggah <em>screenshot</em> bukti transfer lalu klik kirim ke WhatsApp.</p>
+            <p><span class="text-gold-400 font-bold">3.</span> Lampirkan file <em>screenshot</em> yang baru terunduh di chat WhatsApp karyawan.</p>
+          </div>
+
+          <!-- Kartu DANA Pemilik Kafe -->
           <div class="bg-gradient-to-br from-sky-950/80 via-obsidian to-espresso border border-sky-400/30 rounded-2xl p-5 space-y-4">
             <div class="flex items-center justify-between border-b border-white/10 pb-3">
               <div class="flex items-center gap-2.5">
@@ -192,15 +246,15 @@
                   DANA
                 </div>
                 <div>
-                  <p class="text-xs text-cream/60">E-Wallet / Transfer DANA</p>
-                  <p class="text-sm font-bold text-cream">Owner Aurelia Cafe</p>
+                  <p class="text-xs text-cream/60">Nomor Tujuan Pembayaran</p>
+                  <p class="text-sm font-bold text-cream">Pemilik Aurelia Cafe</p>
                 </div>
               </div>
-              <span class="text-[11px] bg-white/10 px-2.5 py-1 rounded-md text-cream/80">Otomatis</span>
+              <span class="text-[11px] bg-white/10 px-2.5 py-1 rounded-md text-cream/80">Aktif</span>
             </div>
 
             <div>
-              <p class="text-[11px] uppercase tracking-wider text-cream/50 mb-1">Nomor Tujuan DANA</p>
+              <p class="text-[11px] uppercase tracking-wider text-cream/50 mb-1">Nomor DANA</p>
               <div class="flex items-center justify-between bg-black/40 border border-white/10 rounded-xl px-3.5 py-2.5">
                 <span id="dana-number-text" class="text-lg font-mono font-bold tracking-wider text-sky-300">08811205935</span>
                 <button onclick="copyText('08811205935', 'btn-copy-dana')" id="btn-copy-dana" class="text-xs bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-400/30 px-3 py-1.5 rounded-lg font-semibold transition">
@@ -242,28 +296,29 @@
               <span class="text-[11px] text-cream/50 mt-0.5">Format JPG, PNG, atau WEBP</span>
             </label>
 
-            <!-- Preview Gambar Screenshot -->
             <div id="proof-preview-box" class="hidden space-y-2">
               <div class="relative rounded-xl overflow-hidden border border-emerald-500/30 bg-black/50">
-                <img id="proof-preview-img" src="" alt="Preview Bukti Pembayaran" class="w-full max-h-56 object-contain mx-auto" />
+                <img id="proof-preview-img" src="" alt="Pratinjau Bukti Pembayaran" class="w-full max-h-56 object-contain mx-auto" />
               </div>
               <div class="flex items-center justify-between text-xs">
                 <span id="proof-filename" class="text-cream/70 truncate max-w-[220px]"></span>
                 <button type="button" onclick="clearProofImage()" class="text-rose-400 hover:text-rose-300 font-semibold">
-                  Hapus Gambar
+                  Ganti Gambar
                 </button>
               </div>
             </div>
 
             <p id="proof-error" class="text-xs text-rose-400 hidden">
-              Mohon lampirkan screenshot bukti pembayaran terlebih dahulu.
-            </p>
-            <p class="text-[11px] text-cream/50 leading-relaxed">
-              Saat konfirmasi dikirim, file screenshot otomatis terunduh ke perangkat Anda agar mudah langsung dilampirkan di chat WhatsApp barista.
+              Mohon unggah screenshot bukti pembayaran terlebih dahulu.
             </p>
           </div>
 
+          <!-- Ringkasan Tiket Pesanan -->
           <div class="bg-obsidian/80 border border-white/10 rounded-xl p-3.5 text-xs space-y-1.5 text-cream/80">
+            <div class="flex justify-between">
+              <span class="text-cream/50">Kode Pesanan:</span>
+              <span class="font-mono font-bold text-cream" id="ticket-code">-</span>
+            </div>
             <div class="flex justify-between">
               <span class="text-cream/50">Nomor Meja:</span>
               <span class="font-bold text-gold-400">Meja <span id="ticket-table">01</span></span>
@@ -278,17 +333,23 @@
             </div>
           </div>
 
+          <!-- Aksi Kirim ke WA & Salin Rekap -->
           <div class="space-y-2.5 pt-1">
             <button onclick="sendOrderToWhatsApp()" class="w-full bg-emerald-500 hover:bg-emerald-400 text-obsidian font-bold py-3.5 rounded-xl transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 text-sm sm:text-base">
               <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24">
                 <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824z"/>
               </svg>
-              <span>Konfirmasi & Kirim ke WA Barista</span>
+              <span>Konfirmasi & Kirim ke WhatsApp Karyawan</span>
             </button>
 
-            <button onclick="backToOrderReview()" class="w-full bg-white/5 hover:bg-white/10 text-cream/70 text-xs font-medium py-2.5 rounded-xl transition">
-              ← Ubah Pesanan
-            </button>
+            <div class="grid grid-cols-2 gap-2">
+              <button type="button" onclick="copyOrderSummary()" id="btn-copy-summary" class="bg-white/5 hover:bg-white/10 text-cream/80 text-xs font-semibold py-2.5 rounded-xl border border-white/10 transition">
+                Salin Teks Rekap
+              </button>
+              <button type="button" onclick="backToOrderReview()" class="bg-white/5 hover:bg-white/10 text-cream/70 text-xs font-medium py-2.5 rounded-xl border border-white/10 transition">
+                ← Kembali Edit Pesanan
+              </button>
+            </div>
           </div>
         </div>
 
@@ -303,7 +364,7 @@
         <h3 class="font-serif text-xl font-bold text-cream">Pilih Nomor Meja</h3>
         <button onclick="closeTableSelector()" class="text-cream/60 hover:text-cream">✕</button>
       </div>
-      <p class="text-xs text-cream/60">Saat pelanggan scan QR di meja, nomor meja otomatis terisi dari link URL.</p>
+      <p class="text-xs text-cream/60">Saat pelanggan memindai QR di meja, nomor meja otomatis terbaca dari tautan.</p>
       <div class="grid grid-cols-4 gap-2" id="table-buttons-grid"></div>
     </div>
   </div>
@@ -314,27 +375,31 @@
       <div class="flex items-center justify-between">
         <div>
           <h3 class="font-serif text-2xl font-bold text-cream">Generator QR Meja</h3>
-          <p class="text-xs text-gold-400">Buat link & barcode khusus tiap meja cafe</p>
+          <p class="text-xs text-gold-400">Buat tautan dan barcode khusus tiap meja kafe</p>
         </div>
         <button onclick="closeQrModal()" class="p-1.5 rounded-full bg-white/5 text-cream/70 hover:text-cream">✕</button>
       </div>
 
       <div>
-        <label class="block text-xs text-cream/70 mb-1">Pilih Nomor Meja untuk Dicetak:</label>
+        <label class="block text-xs text-cream/70 mb-1">Pilih Nomor Meja:</label>
         <select id="qr-table-select" onchange="updateQrPreview()" class="w-full bg-obsidian border border-white/15 rounded-xl px-3 py-2.5 text-sm text-cream outline-none"></select>
       </div>
 
-      <div class="bg-white p-4 rounded-2xl flex flex-col items-center justify-center text-obsidian space-y-2">
-        <p class="font-serif font-bold text-lg tracking-wider">AURELIA ROASTERY</p>
+      <div id="qr-print-area" class="bg-white p-5 rounded-2xl flex flex-col items-center justify-center text-obsidian space-y-2">
+        <p class="font-serif font-bold text-xl tracking-wider">AURELIA ROASTERY</p>
         <img id="qr-image" src="" alt="QR Code Meja" class="w-44 h-44 object-contain" />
-        <p class="font-bold text-sm bg-obsidian text-gold-400 px-4 py-1 rounded-full">MEJA <span id="qr-label-num">01</span></p>
-        <p class="text-[10px] text-neutral-500 text-center">Scan untuk melihat menu & pesan langsung</p>
+        <p class="font-bold text-sm bg-neutral-900 text-amber-300 px-4 py-1 rounded-full">MEJA <span id="qr-label-num">01</span></p>
+        <p class="text-[11px] text-neutral-600 text-center">Pindai QR untuk melihat menu dan memesan langsung</p>
       </div>
 
       <div class="bg-obsidian p-3 rounded-xl border border-white/10">
-        <p class="text-[10px] text-cream/50 mb-1">Link URL Meja Ini:</p>
+        <p class="text-[10px] text-cream/50 mb-1">Tautan Meja Ini:</p>
         <p id="qr-url-preview" class="text-xs text-gold-400 break-all font-mono"></p>
       </div>
+
+      <button type="button" onclick="window.print()" class="w-full bg-gold-500 hover:bg-gold-400 text-obsidian font-bold py-2.5 rounded-xl transition text-xs sm:text-sm">
+        Cetak QR Meja Ini
+      </button>
     </div>
   </div>
 
@@ -343,20 +408,19 @@
       cafeName: "Aurelia Roastery & Lounge",
       staffWhatsApp: "628811205935",
       danaNumber: "08811205935",
-      danaAccountName: "Owner Aurelia Cafe",
+      danaAccountName: "Pemilik Aurelia Cafe",
       totalTables: 15
     };
 
-    // Foto disimpan di folder: images/...
     const MENU_ITEMS = [
       {
         id: 1,
         name: "Aurelia Signature Gold Latte",
         category: "Signature Coffee",
         price: 38000,
-        desc: "Double shot espresso Arabica Gayo dengan velvety milk dan sirup gula aren organik.",
+        desc: "Double shot espresso Arabica Gayo dengan susu lembut dan gula aren organik.",
         image: "images/latte.jpg",
-        badge: "Best Seller"
+        badge: "Terlaris"
       },
       {
         id: 2,
@@ -365,14 +429,14 @@
         price: 42000,
         desc: "Seduhan manual biji kopi pilihan Toraja Sapan dengan aroma floral dan citrus.",
         image: "images/v60.jpg",
-        badge: "Barista Pick"
+        badge: "Pilihan Barista"
       },
       {
         id: 3,
         name: "Caramel Macchiato Reserve",
         category: "Signature Coffee",
         price: 40000,
-        desc: "Perpaduan espresso pekat, susu segar steamed, dan saus salted caramel buatan sendiri.",
+        desc: "Perpaduan espresso pekat, susu segar steamed, dan saus karamel gurih.",
         image: "images/macchiato.jpg"
       },
       {
@@ -380,7 +444,7 @@
         name: "Uji Matcha Ceremonial Latte",
         category: "Non-Coffee",
         price: 42000,
-        desc: "Bubuk matcha murni asal Uji, Kyoto dikocok dengan susu segar creamy.",
+        desc: "Bubuk matcha murni asal Uji, Kyoto dengan tekstur susu yang lembut.",
         image: "images/matcha.jpg",
         badge: "Favorit"
       },
@@ -389,7 +453,7 @@
         name: "Belgian Dark Chocolate",
         category: "Non-Coffee",
         price: 39000,
-        desc: "Cokelat hitam Belgia 70% leleh berpadu dengan tekstur susu yang lembut.",
+        desc: "Cokelat hitam Belgia 70% pekat berpadu dengan susu segar dingin atau hangat.",
         image: "images/chocolate.jpg"
       },
       {
@@ -399,7 +463,7 @@
         price: 78000,
         desc: "Irisan daging sapi wagyu panggang dengan saus truffle oil dan telur onsen.",
         image: "images/wagyu-bowl.jpg",
-        badge: "Chef Special"
+        badge: "Spesial Chef"
       },
       {
         id: 7,
@@ -414,7 +478,7 @@
         name: "Nasi Goreng Roastery Smoked Brisket",
         category: "Main Course",
         price: 58000,
-        desc: "Nasi goreng rempah asap dengan potongan brisket sapi, telur mata sapi, dan acar segar.",
+        desc: "Nasi goreng rempah asap dengan potongan brisket sapi, telur mata sapi, dan acar.",
         image: "images/nasi-goreng-roastery.jpg",
         badge: "Baru"
       },
@@ -431,7 +495,7 @@
         name: "Almond Butter Croissant",
         category: "Artisan Pastry",
         price: 34000,
-        desc: "Pastry renyah berlapis mentega Prancis dengan isian krim almond panggang.",
+        desc: "Pastry berlapis mentega dengan isian krim almond panggang.",
         image: "images/croissant.jpg"
       },
       {
@@ -439,26 +503,36 @@
         name: "Tiramisu Classico",
         category: "Artisan Pastry",
         price: 45000,
-        desc: "Dessert klasik Italia dengan lapisan mascarpone lembut dan biskuit espresso.",
+        desc: "Dessert klasik dengan lapisan mascarpone lembut dan biskuit kopi.",
         image: "images/tiramisu.jpg"
       }
     ];
 
     let currentTable = "01";
     let selectedCategory = "Semua";
-    let cart = {};
+    let searchQuery = "";
+    let cart = {}; // { [idMenu]: { qty: number, note: string } }
     let lockedOrderTime = "";
+    let lockedOrderCode = "";
     let proofFile = null;
     let proofDataUrl = "";
 
     document.addEventListener("DOMContentLoaded", () => {
       detectTableFromUrl();
+      loadSavedCustomerName();
       renderCategoryTabs();
       renderMenu();
       updateClock();
       setInterval(updateClock, 1000);
       initTableButtons();
     });
+
+    function loadSavedCustomerName() {
+      const saved = localStorage.getItem("aurelia_customer_name");
+      if (saved) {
+        document.getElementById("customer-name").value = saved;
+      }
+    }
 
     function detectTableFromUrl() {
       const params = new URLSearchParams(window.location.search);
@@ -497,8 +571,36 @@
       }).replace(/\./g, ":") + " WIB";
     }
 
+    function generateOrderCode() {
+      const now = new Date();
+      const hh = now.getHours().toString().padStart(2, "0");
+      const mm = now.getMinutes().toString().padStart(2, "0");
+      const rnd = Math.floor(10 + Math.random() * 89);
+      return `ORD-${hh}${mm}${rnd}-M${currentTable}`;
+    }
+
     function formatRupiah(amount) {
       return "Rp " + amount.toLocaleString("id-ID");
+    }
+
+    function handleSearchInput(val) {
+      searchQuery = val.trim().toLowerCase();
+      document.getElementById("clear-search-btn").classList.toggle("hidden", !searchQuery);
+      renderMenu();
+    }
+
+    function clearSearch() {
+      searchQuery = "";
+      const input = document.getElementById("menu-search");
+      input.value = "";
+      document.getElementById("clear-search-btn").classList.add("hidden");
+      renderMenu();
+    }
+
+    function resetFilters() {
+      selectedCategory = "Semua";
+      clearSearch();
+      renderCategoryTabs();
     }
 
     function renderCategoryTabs() {
@@ -527,12 +629,26 @@
 
     function renderMenu() {
       const grid = document.getElementById("menu-grid");
-      const filtered = selectedCategory === "Semua" 
-        ? MENU_ITEMS 
-        : MENU_ITEMS.filter(item => item.category === selectedCategory);
+      const emptyState = document.getElementById("empty-menu-state");
 
+      const filtered = MENU_ITEMS.filter(item => {
+        const matchCategory = selectedCategory === "Semua" || item.category === selectedCategory;
+        const matchSearch = !searchQuery ||
+          item.name.toLowerCase().includes(searchQuery) ||
+          item.desc.toLowerCase().includes(searchQuery) ||
+          item.category.toLowerCase().includes(searchQuery);
+        return matchCategory && matchSearch;
+      });
+
+      if (filtered.length === 0) {
+        grid.innerHTML = "";
+        emptyState.classList.remove("hidden");
+        return;
+      }
+
+      emptyState.classList.add("hidden");
       grid.innerHTML = filtered.map(item => {
-        const qty = cart[item.id] || 0;
+        const qty = cart[item.id] ? cart[item.id].qty : 0;
         return `
           <div class="bg-charcoal border border-white/10 hover:border-gold-500/30 rounded-2xl overflow-hidden flex flex-col justify-between transition group">
             <div>
@@ -574,13 +690,25 @@
     }
 
     function updateQty(id, delta) {
-      const current = cart[id] || 0;
-      const next = current + delta;
-      if (next <= 0) {
+      const currentObj = cart[id] || { qty: 0, note: "" };
+      const nextQty = currentObj.qty + delta;
+      if (nextQty <= 0) {
         delete cart[id];
       } else {
-        cart[id] = next;
+        cart[id] = { qty: nextQty, note: currentObj.note };
       }
+      renderMenu();
+      recalculateCart();
+    }
+
+    function updateItemNote(id, noteVal) {
+      if (cart[id]) {
+        cart[id].note = noteVal;
+      }
+    }
+
+    function clearCart() {
+      cart = {};
       renderMenu();
       recalculateCart();
     }
@@ -590,13 +718,18 @@
       let totalPrice = 0;
       const items = [];
 
-      for (const [idStr, qty] of Object.entries(cart)) {
+      for (const [idStr, entry] of Object.entries(cart)) {
         const menu = MENU_ITEMS.find(m => m.id === Number(idStr));
-        if (menu && qty > 0) {
-          const subtotal = menu.price * qty;
-          totalQty += qty;
+        if (menu && entry.qty > 0) {
+          const subtotal = menu.price * entry.qty;
+          totalQty += entry.qty;
           totalPrice += subtotal;
-          items.push({ ...menu, qty, subtotal });
+          items.push({
+            ...menu,
+            qty: entry.qty,
+            note: (entry.note || "").trim(),
+            subtotal
+          });
         }
       }
       return { totalQty, totalPrice, items };
@@ -621,12 +754,18 @@
 
       const listContainer = document.getElementById("checkout-items-list");
       listContainer.innerHTML = items.map(item => `
-        <div class="flex items-center justify-between text-sm">
-          <div>
-            <p class="font-semibold text-cream">${item.name}</p>
-            <p class="text-xs text-cream/50">${item.qty}x @ ${formatRupiah(item.price)}</p>
+        <div class="space-y-1.5 border-b border-white/5 last:border-b-0 pb-3 last:pb-0">
+          <div class="flex items-center justify-between text-sm">
+            <div>
+              <p class="font-semibold text-cream">${item.name}</p>
+              <p class="text-xs text-cream/50">${item.qty}x @ ${formatRupiah(item.price)}</p>
+            </div>
+            <span class="font-bold text-cream">${formatRupiah(item.subtotal)}</span>
           </div>
-          <span class="font-bold text-cream">${formatRupiah(item.subtotal)}</span>
+          <input type="text" value="${item.note.replace(/"/g, "&quot;")}"
+            oninput="updateItemNote(${item.id}, this.value)"
+            placeholder="Catatan item (misal: sedikit gula, tanpa es)..."
+            class="w-full bg-charcoal border border-white/10 focus:border-gold-500/50 rounded-lg px-3 py-1.5 text-xs text-cream placeholder:text-cream/30 outline-none" />
         </div>
       `).join("");
 
@@ -655,12 +794,15 @@
         return;
       }
       nameError.classList.add("hidden");
+      localStorage.setItem("aurelia_customer_name", customerName);
 
       const { totalPrice } = getCartSummary();
       lockedOrderTime = getFormattedOrderTime();
+      lockedOrderCode = generateOrderCode();
 
       document.getElementById("dana-number-text").textContent = CAFE_CONFIG.danaNumber;
       document.getElementById("payment-exact-amount").textContent = formatRupiah(totalPrice);
+      document.getElementById("ticket-code").textContent = lockedOrderCode;
       document.getElementById("ticket-table").textContent = currentTable;
       document.getElementById("ticket-name").textContent = customerName;
       document.getElementById("ticket-time").textContent = lockedOrderTime;
@@ -674,7 +816,6 @@
       document.getElementById("step-order-review").classList.remove("hidden");
     }
 
-    // Handler Screenshot Bukti Pembayaran
     function handleProofChange(event) {
       const file = event.target.files[0];
       if (!file) return;
@@ -713,7 +854,7 @@
       if (!proofDataUrl || !proofFile) return "";
       const ext = proofFile.name.split(".").pop() || "jpg";
       const safeName = customerName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "pelanggan";
-      const fileName = `Bukti-Bayar-Meja-${currentTable}-${safeName}.${ext}`;
+      const fileName = `${lockedOrderCode}-${safeName}.${ext}`;
 
       const link = document.createElement("a");
       link.href = proofDataUrl;
@@ -723,6 +864,34 @@
       document.body.removeChild(link);
 
       return fileName;
+    }
+
+    function buildWhatsAppMessage(savedFileName = "") {
+      const customerName = document.getElementById("customer-name").value.trim();
+      const notes = document.getElementById("order-notes").value.trim();
+      const { items, totalPrice } = getCartSummary();
+
+      const itemLines = items.map((item, index) => {
+        const notePart = item.note ? `\n   _Catatan: ${item.note}_` : "";
+        return `${index + 1}. *${item.name}* (${item.qty}x) — ${formatRupiah(item.subtotal)}${notePart}`;
+      }).join("\n");
+
+      return `*PESANAN BARU — ${CAFE_CONFIG.cafeName.toUpperCase()}*
+==================================
+*Kode Pesanan:* ${lockedOrderCode}
+*Nomor Meja:* Meja ${currentTable}
+*Nama Pemesan:* ${customerName}
+*Jam Pesan:* ${lockedOrderTime}
+==================================
+*RINCIAN MENU:*
+${itemLines}
+${notes ? `\n*Catatan Umum:* ${notes}` : ""}
+==================================
+*TOTAL BAYAR:* ${formatRupiah(totalPrice)}
+*Pembayaran:* DANA (${CAFE_CONFIG.danaNumber})
+*Bukti Bayar:* Screenshot terlampir${savedFileName ? ` (${savedFileName})` : ""}
+
+_Mohon cek bukti transfer dan segera siapkan pesanan ya kak. Terima kasih!_`;
     }
 
     function copyText(text, btnId) {
@@ -738,10 +907,13 @@
       copyText(totalPrice.toString(), "btn-copy-nominal");
     }
 
+    function copyOrderSummary() {
+      const text = buildWhatsAppMessage(proofFile ? proofFile.name : "");
+      copyText(text, "btn-copy-summary");
+    }
+
     function sendOrderToWhatsApp() {
       const customerName = document.getElementById("customer-name").value.trim();
-      const notes = document.getElementById("order-notes").value.trim();
-      const { items, totalPrice } = getCartSummary();
 
       if (!proofFile || !proofDataUrl) {
         document.getElementById("proof-error").classList.remove("hidden");
@@ -749,28 +921,7 @@
       }
 
       const savedFileName = downloadProofFile(customerName);
-
-      const itemLines = items.map((item, index) =>
-        `${index + 1}. ${item.name} (${item.qty}x) — ${formatRupiah(item.subtotal)}`
-      ).join("\n");
-
-      const message =
-`*PESANAN BARU - ${CAFE_CONFIG.cafeName.toUpperCase()}*
-----------------------------------
-*No. Meja:* Meja ${currentTable}
-*Nama Pemesan:* ${customerName}
-*Jam Pesan:* ${lockedOrderTime}
-----------------------------------
-*DETAIL PESANAN:*
-${itemLines}
-${notes ? `\n*Catatan:* ${notes}` : ""}
-----------------------------------
-*TOTAL PEMBAYARAN:* ${formatRupiah(totalPrice)}
-*Metode Bayar:* Transfer DANA (${CAFE_CONFIG.danaNumber})
-*Bukti Screenshot:* Terlampir / File terunduh (${savedFileName})
-
-_Mohon segera diproses ya kak, terima kasih!_`;
-
+      const message = buildWhatsAppMessage(savedFileName);
       const encodedText = encodeURIComponent(message);
       const waUrl = `https://wa.me/${CAFE_CONFIG.staffWhatsApp}?text=${encodedText}`;
       window.open(waUrl, "_blank");
