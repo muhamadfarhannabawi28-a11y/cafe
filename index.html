@@ -409,7 +409,8 @@
       staffWhatsApp: "628811205935",
       danaNumber: "08811205935",
       danaAccountName: "Pemilik Aurelia Cafe",
-      totalTables: 15
+      totalTables: 15,
+      uploadEndpoint: "1HBR7qhVcYgTn_cvAK3KLxr0iA_w3J-e1u26FXh8SZkc"
     };
 
     const MENU_ITEMS = [
@@ -503,7 +504,7 @@
         name: "Tiramisu Classico",
         category: "Artisan Pastry",
         price: 45000,
-        desc: "Dessert klasik dengan lapisan mascarpone lembut dan biskuit kopi.",
+        desc: "Dessert klasik Italia dengan lapisan mascarpone lembut dan biskuit kopi.",
         image: "images/tiramisu.jpg"
       }
     ];
@@ -912,7 +913,46 @@ _Mohon cek bukti transfer dan segera siapkan pesanan ya kak. Terima kasih!_`;
       copyText(text, "btn-copy-summary");
     }
 
-    function sendOrderToWhatsApp() {
+    async function syncOrderToSheets(savedFileName) {
+      const customerName = document.getElementById("customer-name").value.trim();
+      const notes = document.getElementById("order-notes").value.trim();
+      const { items, totalPrice } = getCartSummary();
+
+      if (
+        !CAFE_CONFIG.uploadEndpoint ||
+        CAFE_CONFIG.uploadEndpoint.includes("MASUKKAN_") ||
+        !CAFE_CONFIG.uploadEndpoint.startsWith("http")
+      ) {
+        return "";
+      }
+
+      const itemsSummary = items
+        .map(item => `${item.name} (${item.qty}x)${item.note ? ` [${item.note}]` : ""}`)
+        .join("; ");
+
+      const response = await fetch(CAFE_CONFIG.uploadEndpoint, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({
+          orderCode: lockedOrderCode,
+          table: `Meja ${currentTable}`,
+          customerName,
+          orderTime: lockedOrderTime,
+          itemsSummary,
+          notes,
+          totalPrice,
+          paymentMethod: `DANA (${CAFE_CONFIG.danaNumber})`,
+          imageBase64: proofDataUrl,
+          mimeType: proofFile ? proofFile.type : "image/jpeg",
+          fileName: savedFileName
+        })
+      });
+
+      const result = await response.json();
+      return result.success && result.url ? result.url : "";
+    }
+
+    async function sendOrderToWhatsApp() {
       const customerName = document.getElementById("customer-name").value.trim();
 
       if (!proofFile || !proofDataUrl) {
@@ -920,8 +960,35 @@ _Mohon cek bukti transfer dan segera siapkan pesanan ya kak. Terima kasih!_`;
         return;
       }
 
+      const btn = document.querySelector('button[onclick="sendOrderToWhatsApp()"]');
+      const originalBtnHtml = btn ? btn.innerHTML : "";
+      if (btn) {
+        btn.disabled = true;
+        btn.innerHTML = `<span>Menyimpan & Mengirim...</span>`;
+      }
+
       const savedFileName = downloadProofFile(customerName);
-      const message = buildWhatsAppMessage(savedFileName);
+
+      let driveUrl = "";
+      try {
+        driveUrl = await syncOrderToSheets(savedFileName);
+      } catch (err) {
+        console.error("Gagal sinkron ke Google Sheets / Drive:", err);
+      }
+
+      let message = buildWhatsAppMessage(savedFileName);
+      if (driveUrl) {
+        message = message.replace(
+          /\*Bukti Bayar:\*[^\n]*/,
+          `*Bukti Bayar:* ${driveUrl}`
+        );
+      }
+
+      if (btn) {
+        btn.disabled = false;
+        btn.innerHTML = originalBtnHtml;
+      }
+
       const encodedText = encodeURIComponent(message);
       const waUrl = `https://wa.me/${CAFE_CONFIG.staffWhatsApp}?text=${encodedText}`;
       window.open(waUrl, "_blank");
