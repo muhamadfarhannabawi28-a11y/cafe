@@ -166,14 +166,14 @@
     </div>
   </div>
 
-  <!-- MODAL CHECKOUT, PEMBAYARAN DANA & SUKSES -->
+  <!-- MODAL KONFIRMASI PESANAN, PEMBAYARAN DANA & SUKSES -->
   <div id="checkout-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4">
     <div class="bg-charcoal border border-white/15 w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
       
       <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between bg-obsidian/50">
         <div>
           <h3 class="font-serif text-2xl font-bold text-cream">Konfirmasi Pesanan</h3>
-          <p class="text-xs text-gold-400">Meja <span id="modal-table">01</span> • Sistem Kasir Otomatis</p>
+          <p class="text-xs text-gold-400">Meja <span id="modal-table">01</span> • Periksa Pesanan Sebelum Konfirmasi</p>
         </div>
         <button onclick="closeCheckoutModal()" class="p-2 rounded-full bg-white/5 hover:bg-white/10 text-cream/70">
           <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -184,8 +184,18 @@
 
       <div class="p-6 overflow-y-auto space-y-5">
         
-        <!-- LANGKAH 1: DATA PEMESAN & RINCIAN MENU -->
+        <!-- LANGKAH 1: DAFTAR ITEM YANG DIPESAN & DATA PEMESAN -->
         <div id="step-order-review" class="space-y-5">
+          <div>
+            <div class="flex items-center justify-between mb-2">
+              <p class="text-xs uppercase tracking-wider text-gold-400 font-semibold">Menu yang Anda Pesan</p>
+              <span id="checkout-total-items-badge" class="text-[11px] bg-gold-500/15 text-gold-400 border border-gold-500/30 px-2.5 py-0.5 rounded-full font-semibold">
+                0 Item
+              </span>
+            </div>
+            <div id="checkout-items-list" class="space-y-3 bg-obsidian/70 border border-white/10 rounded-2xl p-4"></div>
+          </div>
+
           <div>
             <label class="block text-xs uppercase tracking-wider text-cream/70 font-semibold mb-1.5">
               Nama Pemesan <span class="text-rose-400">*</span>
@@ -193,11 +203,6 @@
             <input type="text" id="customer-name" autocomplete="off" placeholder="Contoh: Budi Santoso" 
               class="w-full bg-obsidian border border-white/15 focus:border-gold-500 rounded-xl px-4 py-3 text-sm text-cream placeholder:text-cream/30 outline-none transition" />
             <p id="name-error" class="text-xs text-rose-400 mt-1 hidden">Mohon isi nama pemesan terlebih dahulu.</p>
-          </div>
-
-          <div>
-            <p class="text-xs uppercase tracking-wider text-cream/70 font-semibold mb-2">Rincian Menu & Catatan Item</p>
-            <div id="checkout-items-list" class="space-y-3 bg-obsidian/70 border border-white/10 rounded-2xl p-4"></div>
           </div>
 
           <div>
@@ -210,25 +215,34 @@
 
           <div class="bg-espresso/80 border border-gold-500/30 rounded-2xl p-4 flex items-center justify-between">
             <div>
-              <p class="text-xs text-cream/60">Total Keseluruhan Menu</p>
+              <p class="text-xs text-cream/60">Total Keseluruhan Pesanan</p>
               <p class="text-xs text-emerald-400 mt-0.5">Nominal otomatis terhitung</p>
             </div>
             <p id="checkout-grand-total" class="text-2xl font-bold text-gold-400">Rp 0</p>
           </div>
 
           <button onclick="proceedToPayment()" class="w-full bg-gold-500 hover:bg-gold-400 text-obsidian font-bold py-3.5 rounded-xl transition shadow-lg shadow-gold-500/20 text-sm sm:text-base">
-            Bayar Sekarang
+            Lanjut ke Pembayaran
           </button>
         </div>
 
-        <!-- LANGKAH 2: NOMOR DANA, NOMINAL OTOMATIS & UPLOAD SCREENSHOT -->
+        <!-- LANGKAH 2: RINGKASAN PESANAN, NOMOR DANA & KONFIRMASI AKHIR -->
         <div id="step-payment-info" class="hidden space-y-5">
           <div class="text-center space-y-1">
             <span class="inline-block text-[11px] uppercase tracking-widest bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-3 py-1 rounded-full font-semibold">
-              Pembayaran Transfer DANA
+              Review & Pembayaran DANA
             </span>
-            <h4 class="font-serif text-2xl font-bold text-cream pt-1">Transfer ke DANA Kafe</h4>
-            <p class="text-xs text-cream/60">Transfer sesuai nominal lalu unggah <em>screenshot</em> bukti pembayaran</p>
+            <h4 class="font-serif text-2xl font-bold text-cream pt-1">Pastikan Pesanan & Transfer</h4>
+            <p class="text-xs text-cream/60">Cek kembali daftar pesanan Anda sebelum menekan tombol konfirmasi</p>
+          </div>
+
+          <!-- Ringkasan Item yang Dipesan Sebelum Konfirmasi Final -->
+          <div class="bg-obsidian/90 border border-gold-500/25 rounded-2xl p-4 space-y-2.5">
+            <div class="flex items-center justify-between border-b border-white/10 pb-2">
+              <p class="text-xs uppercase tracking-wider text-gold-400 font-semibold">Daftar Pesanan Anda</p>
+              <span id="payment-items-count" class="text-[11px] text-cream/60">0 Item</span>
+            </div>
+            <div id="payment-summary-items" class="space-y-2 text-xs"></div>
           </div>
 
           <!-- Kartu DANA Pemilik Kafe -->
@@ -327,7 +341,7 @@
             </div>
           </div>
 
-          <!-- Tombol Kirim Langsung ke Google Sheets -->
+          <!-- Tombol Konfirmasi Kirim Pesanan -->
           <div class="space-y-2.5 pt-1">
             <button id="btn-submit-order" onclick="submitOrderToGoogleSheets()" class="w-full bg-emerald-500 hover:bg-emerald-400 disabled:opacity-60 text-obsidian font-bold py-3.5 rounded-xl transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-500/20 text-sm sm:text-base">
               <svg xmlns="http://www.w3.org/2000/svg" class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
@@ -337,7 +351,7 @@
             </button>
 
             <button type="button" onclick="backToOrderReview()" class="w-full bg-white/5 hover:bg-white/10 text-cream/70 text-xs font-medium py-2.5 rounded-xl border border-white/10 transition">
-              ← Kembali Edit Pesanan
+              ← Kembali Ubah Pesanan
             </button>
           </div>
         </div>
@@ -360,7 +374,7 @@
             </p>
           </div>
 
-          <div class="bg-obsidian/90 border border-gold-500/30 rounded-2xl p-4 text-left text-xs space-y-2">
+          <div class="bg-obsidian/90 border border-gold-500/30 rounded-2xl p-4 text-left text-xs space-y-2.5">
             <div class="flex justify-between">
               <span class="text-cream/50">Kode Pesanan</span>
               <span id="success-code" class="font-mono font-bold text-gold-400">-</span>
@@ -372,6 +386,10 @@
             <div class="flex justify-between">
               <span class="text-cream/50">Jam Pemesanan</span>
               <span id="success-time" class="font-semibold text-cream">-</span>
+            </div>
+            <div class="border-t border-white/10 pt-2">
+              <p class="text-cream/50 mb-1">Item Dipesan</p>
+              <p id="success-items" class="font-medium text-cream leading-relaxed">-</p>
             </div>
             <div class="flex justify-between border-t border-white/10 pt-2">
               <span class="text-cream/50">Total Dibayar</span>
@@ -440,7 +458,6 @@
       danaNumber: "08811205935",
       danaAccountName: "Pemilik Aurelia Cafe",
       totalTables: 15,
-      // WAJIB ISI dengan URL Web App Google Apps Script yang berakhiran /exec
       uploadEndpoint: "https://script.google.com/macros/s/AKfycbzg8LN8P82kNHfB9ckvoBAMk8QvU8i98Klsf1JT6SPiNdmA-CdlEVUSfhjCnXx2beCeiw/exec"
     };
 
@@ -535,7 +552,7 @@
         name: "Tiramisu Classico",
         category: "Artisan Pastry",
         price: 45000,
-        desc: "Dessert klasik dengan lapisan mascarpone lembut dan biskuit kopi.",
+        desc: "Dessert klasik Italia dengan lapisan mascarpone lembut dan biskuit kopi.",
         image: "images/tiramisu.jpg"
       }
     ];
@@ -773,18 +790,20 @@
     }
 
     function openCheckoutModal() {
-      const { items, totalPrice } = getCartSummary();
+      const { items, totalQty, totalPrice } = getCartSummary();
       if (items.length === 0) return;
 
+      document.getElementById("checkout-total-items-badge").textContent = `${totalQty} Item`;
+
       const listContainer = document.getElementById("checkout-items-list");
-      listContainer.innerHTML = items.map(item => `
-        <div class="space-y-1.5 border-b border-white/5 last:border-b-0 pb-3 last:pb-0">
-          <div class="flex items-center justify-between text-sm">
+      listContainer.innerHTML = items.map((item, idx) => `
+        <div class="space-y-1.5 border-b border-white/10 last:border-b-0 pb-3 last:pb-0">
+          <div class="flex items-start justify-between gap-2 text-sm">
             <div>
-              <p class="font-semibold text-cream">${item.name}</p>
+              <p class="font-semibold text-cream">${idx + 1}. ${item.name} <span class="text-gold-400">(${item.qty}x)</span></p>
               <p class="text-xs text-cream/50">${item.qty}x @ ${formatRupiah(item.price)}</p>
             </div>
-            <span class="font-bold text-cream">${formatRupiah(item.subtotal)}</span>
+            <span class="font-bold text-cream shrink-0">${formatRupiah(item.subtotal)}</span>
           </div>
           <input type="text" value="${item.note.replace(/"/g, "&quot;")}"
             oninput="updateItemNote(${item.id}, this.value)"
@@ -819,9 +838,20 @@
       }
       nameError.classList.add("hidden");
 
-      const { totalPrice } = getCartSummary();
+      const { items, totalQty, totalPrice } = getCartSummary();
       lockedOrderTime = getFormattedOrderTime();
       lockedOrderCode = generateOrderCode();
+
+      document.getElementById("payment-items-count").textContent = `${totalQty} Item`;
+      document.getElementById("payment-summary-items").innerHTML = items.map(item => `
+        <div class="flex items-start justify-between gap-2 border-b border-white/5 last:border-b-0 pb-2 last:pb-0">
+          <div>
+            <p class="font-semibold text-cream">${item.qty}x ${item.name}</p>
+            ${item.note ? `<p class="text-[11px] text-gold-400/85">Catatan: ${item.note}</p>` : ""}
+          </div>
+          <span class="font-semibold text-cream shrink-0">${formatRupiah(item.subtotal)}</span>
+        </div>
+      `).join("");
 
       document.getElementById("dana-number-text").textContent = CAFE_CONFIG.danaNumber;
       document.getElementById("payment-exact-amount").textContent = formatRupiah(totalPrice);
@@ -890,7 +920,6 @@
       copyText(totalPrice.toString(), "btn-copy-nominal");
     }
 
-    // KIRIM LANGSUNG KE GOOGLE SHEETS & GOOGLE DRIVE (TANPA WHATSAPP)
     async function submitOrderToGoogleSheets() {
       const customerName = document.getElementById("customer-name").value.trim();
       const notes = document.getElementById("order-notes").value.trim();
@@ -951,10 +980,10 @@
           throw new Error(result.error || "Gagal menyimpan pesanan ke Google Sheets.");
         }
 
-        // Tampilkan layar sukses
         document.getElementById("success-code").textContent = lockedOrderCode;
         document.getElementById("success-customer").textContent = `Meja ${currentTable} • ${customerName}`;
         document.getElementById("success-time").textContent = lockedOrderTime;
+        document.getElementById("success-items").textContent = itemsSummary || "-";
         document.getElementById("success-total").textContent = formatRupiah(totalPrice);
 
         document.getElementById("step-payment-info").classList.add("hidden");
