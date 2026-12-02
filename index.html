@@ -44,6 +44,9 @@
       -ms-overflow-style: none;
       scrollbar-width: none;
     }
+    #qris-image, #qris-zoom-image {
+      image-rendering: auto;
+    }
     @media print {
       body * {
         visibility: hidden;
@@ -166,9 +169,9 @@
     </div>
   </div>
 
-  <!-- MODAL KONFIRMASI PESANAN, PEMBAYARAN DANA & SUKSES -->
+  <!-- MODAL KONFIRMASI PESANAN, PEMBAYARAN QRIS / TUNAI & SUKSES -->
   <div id="checkout-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/80 backdrop-blur-sm p-0 sm:p-4">
-    <div class="bg-charcoal border border-white/15 w-full max-w-lg rounded-t-3xl sm:rounded-3xl max-h-[92vh] flex flex-col overflow-hidden shadow-2xl">
+    <div class="bg-charcoal border border-white/15 w-full max-w-xl rounded-t-3xl sm:rounded-3xl max-h-[94vh] flex flex-col overflow-hidden shadow-2xl">
       
       <div class="px-6 py-4 border-b border-white/10 flex items-center justify-between bg-obsidian/50">
         <div>
@@ -182,7 +185,7 @@
         </button>
       </div>
 
-      <div class="p-6 overflow-y-auto space-y-5">
+      <div class="p-5 sm:p-6 overflow-y-auto space-y-5">
         
         <!-- LANGKAH 1: DAFTAR ITEM YANG DIPESAN & DATA PEMESAN -->
         <div id="step-order-review" class="space-y-5">
@@ -226,14 +229,14 @@
           </button>
         </div>
 
-        <!-- LANGKAH 2: RINGKASAN PESANAN, NOMOR DANA & KONFIRMASI AKHIR -->
+        <!-- LANGKAH 2: RINGKASAN PESANAN, METODE PEMBAYARAN & KONFIRMASI AKHIR -->
         <div id="step-payment-info" class="hidden space-y-5">
           <div class="text-center space-y-1">
             <span class="inline-block text-[11px] uppercase tracking-widest bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-3 py-1 rounded-full font-semibold">
-              Review & Pembayaran DANA
+              Review & Pembayaran
             </span>
-            <h4 class="font-serif text-2xl font-bold text-cream pt-1">Pastikan Pesanan & Transfer</h4>
-            <p class="text-xs text-cream/60">Cek kembali daftar pesanan Anda sebelum menekan tombol konfirmasi</p>
+            <h4 class="font-serif text-2xl font-bold text-cream pt-1">Pilih Metode & Selesaikan Pesanan</h4>
+            <p class="text-xs text-cream/60">Periksa daftar pesanan Anda lalu pilih QRIS atau Bayar Tunai di Kasir</p>
           </div>
 
           <!-- Ringkasan Item yang Dipesan Sebelum Konfirmasi Final -->
@@ -245,80 +248,149 @@
             <div id="payment-summary-items" class="space-y-2 text-xs"></div>
           </div>
 
-          <!-- Kartu DANA Pemilik Kafe -->
-          <div class="bg-gradient-to-br from-sky-950/80 via-obsidian to-espresso border border-sky-400/30 rounded-2xl p-5 space-y-4">
-            <div class="flex items-center justify-between border-b border-white/10 pb-3">
-              <div class="flex items-center gap-2.5">
-                <div class="w-9 h-9 rounded-xl bg-sky-500/20 border border-sky-400/40 flex items-center justify-center font-bold text-sky-400 text-xs">
-                  DANA
-                </div>
-                <div>
-                  <p class="text-xs text-cream/60">Nomor Tujuan Pembayaran</p>
-                  <p class="text-sm font-bold text-cream">Pemilik Aurelia Cafe</p>
-                </div>
-              </div>
-              <span class="text-[11px] bg-white/10 px-2.5 py-1 rounded-md text-cream/80">Aktif</span>
-            </div>
-
-            <div>
-              <p class="text-[11px] uppercase tracking-wider text-cream/50 mb-1">Nomor DANA</p>
-              <div class="flex items-center justify-between bg-black/40 border border-white/10 rounded-xl px-3.5 py-2.5">
-                <span id="dana-number-text" class="text-lg font-mono font-bold tracking-wider text-sky-300">08811205935</span>
-                <button onclick="copyText('08811205935', 'btn-copy-dana')" id="btn-copy-dana" class="text-xs bg-sky-500/20 hover:bg-sky-500/30 text-sky-300 border border-sky-400/30 px-3 py-1.5 rounded-lg font-semibold transition">
-                  Salin Nomor
-                </button>
-              </div>
-            </div>
-
-            <div>
-              <p class="text-[11px] uppercase tracking-wider text-cream/50 mb-1">Nominal Keseluruhan Pesanan</p>
-              <div class="flex items-center justify-between bg-black/40 border border-gold-500/30 rounded-xl px-3.5 py-2.5">
-                <span id="payment-exact-amount" class="text-xl font-bold text-gold-400">Rp 0</span>
-                <button onclick="copyNominal()" id="btn-copy-nominal" class="text-xs bg-gold-500/20 hover:bg-gold-500/30 text-gold-400 border border-gold-500/30 px-3 py-1.5 rounded-lg font-semibold transition">
-                  Salin Nominal
-                </button>
-              </div>
+          <!-- PILIHAN METODE PEMBAYARAN -->
+          <div class="space-y-2">
+            <label class="block text-xs uppercase tracking-wider text-cream/70 font-semibold">
+              Metode Pembayaran
+            </label>
+            <div class="grid grid-cols-2 gap-2.5">
+              <button type="button" id="btn-method-qris" onclick="selectPaymentMethod('QRIS')"
+                class="flex items-center justify-center gap-2 py-3 px-3 rounded-xl border text-xs sm:text-sm font-bold transition bg-gold-500 text-obsidian border-gold-400 shadow-md shadow-gold-500/20">
+                <span>QRIS</span>
+              </button>
+              <button type="button" id="btn-method-cash" onclick="selectPaymentMethod('CASH')"
+                class="flex items-center justify-center gap-2 py-3 px-3 rounded-xl border text-xs sm:text-sm font-bold transition bg-obsidian text-cream/80 border-white/15 hover:border-gold-500/40">
+                <span>Bayar Tunai di Kasir</span>
+              </button>
             </div>
           </div>
 
-          <!-- UNGGAH SCREENSHOT BUKTI PEMBAYARAN -->
-          <div class="bg-obsidian/90 border border-white/15 rounded-2xl p-4 space-y-3">
-            <div class="flex items-center justify-between">
-              <label class="text-xs uppercase tracking-wider text-cream/80 font-semibold">
-                Screenshot Bukti Pembayaran <span class="text-rose-400">*</span>
+          <!-- BLOK KHUSUS QRIS -->
+          <div id="payment-qris-section" class="space-y-4">
+            <div class="bg-gradient-to-br from-charcoal via-obsidian to-espresso border border-gold-500/35 rounded-2xl p-4 sm:p-5 space-y-4">
+              <div class="flex items-center justify-between gap-2 border-b border-white/10 pb-3">
+                <div class="flex items-center gap-2.5">
+                  <div class="px-2.5 py-1.5 rounded-lg bg-gold-500/15 border border-gold-500/40 font-bold text-gold-400 text-xs tracking-wider">
+                    QRIS
+                  </div>
+                  <div>
+                    <p class="text-xs text-cream/60">Merchant Tujuan</p>
+                    <p id="qris-merchant-name" class="text-sm font-bold text-cream">Aurelia Roastery & Lounge</p>
+                  </div>
+                </div>
+                <button type="button" onclick="openQrisZoomModal()" class="text-xs bg-gold-500/15 hover:bg-gold-500/25 text-gold-400 border border-gold-500/35 px-3 py-1.5 rounded-lg font-semibold transition shrink-0">
+                  🔍 Perbesar
+                </button>
+              </div>
+
+              <div class="bg-white p-3 sm:p-4 rounded-2xl flex flex-col items-center justify-center text-obsidian space-y-3">
+                <div class="w-full flex items-center justify-between px-1">
+                  <span class="text-[11px] font-bold uppercase tracking-widest text-neutral-600">QRIS Pembayaran</span>
+                  <span id="qris-mode-badge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-neutral-200 text-neutral-800 font-semibold">
+                    QRIS Kafe
+                  </span>
+                </div>
+
+                <div class="w-full flex items-center justify-center cursor-pointer" onclick="openQrisZoomModal()" title="Klik untuk memperbesar QRIS">
+                  <img id="qris-image" src="" alt="QRIS Pembayaran Aurelia Roastery"
+                    class="w-full max-w-[340px] sm:max-w-[380px] max-h-[410px] object-contain rounded-xl select-none" />
+                </div>
+
+                <p id="qris-amount-pill" class="text-base font-bold bg-neutral-900 text-amber-300 px-4 py-1.5 rounded-full">
+                  Rp 0
+                </p>
+
+                <!-- Panduan Cepat untuk Pelanggan Sendirian (1 HP) -->
+                <div class="w-full bg-amber-50 border border-amber-300 rounded-xl p-3 text-left space-y-2">
+                  <p class="text-[11px] font-bold text-amber-950">
+                    Pakai 1 HP saja? Ikuti langkah cepat ini:
+                  </p>
+                  <ol class="text-[11px] text-amber-900 space-y-1 list-decimal list-inside leading-relaxed">
+                    <li>Tekan <strong>Simpan QRIS</strong> di bawah agar gambar masuk ke galeri HP.</li>
+                    <li>Buka aplikasi DANA / GoPay / OVO / m-Banking, lalu pilih menu <strong>Scan → Galeri</strong>.</li>
+                    <li>Pilih gambar QRIS yang baru disimpan, bayar sesuai nominal, lalu unggah bukti transfer di bawah.</li>
+                  </ol>
+                  <div class="grid grid-cols-2 gap-2 pt-1">
+                    <button type="button" onclick="downloadQrisImage()" class="w-full bg-neutral-900 hover:bg-neutral-800 text-amber-300 text-xs font-bold py-2 px-3 rounded-lg transition">
+                      ⬇ Simpan QRIS
+                    </button>
+                    <button type="button" onclick="openQrisTab()" class="w-full bg-white hover:bg-neutral-100 text-neutral-900 border border-neutral-300 text-xs font-bold py-2 px-3 rounded-lg transition">
+                      ↗ Buka di Tab Baru
+                    </button>
+                  </div>
+                </div>
+
+                <p id="qris-helper-text" class="text-xs text-neutral-700 text-center font-medium">
+                  Scan QRIS lalu pastikan nominal pembayaran sesuai total pesanan.
+                </p>
+              </div>
+
+              <div>
+                <p class="text-[11px] uppercase tracking-wider text-cream/50 mb-1">Total Tagihan Pesanan</p>
+                <div class="flex items-center justify-between bg-black/40 border border-gold-500/35 rounded-xl px-3.5 py-2.5">
+                  <span id="payment-exact-amount" class="text-xl font-bold text-gold-400">Rp 0</span>
+                  <button type="button" onclick="copyNominal()" id="btn-copy-nominal" class="text-xs bg-gold-500/20 hover:bg-gold-500/30 text-gold-400 border border-gold-500/30 px-3 py-1.5 rounded-lg font-semibold transition">
+                    Salin Nominal
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- UNGGAH SCREENSHOT BUKTI PEMBAYARAN (Wajib untuk QRIS) -->
+            <div class="bg-obsidian/90 border border-white/15 rounded-2xl p-4 space-y-3">
+              <div class="flex items-center justify-between">
+                <label class="text-xs uppercase tracking-wider text-cream/80 font-semibold">
+                  Screenshot Bukti Pembayaran <span class="text-rose-400">*</span>
+                </label>
+                <span id="proof-status-badge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-medium">
+                  Belum dipilih
+                </span>
+              </div>
+
+              <input type="file" id="payment-proof-input" accept="image/*" class="hidden" onchange="handleProofChange(event)" />
+
+              <label for="payment-proof-input" id="dropzone-proof"
+                class="flex flex-col items-center justify-center border-2 border-dashed border-white/15 hover:border-gold-500/50 rounded-xl p-4 cursor-pointer transition bg-charcoal/50 text-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7 text-gold-400 mb-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                <span class="text-xs font-semibold text-cream">Pilih / Ambil Screenshot Bukti QRIS</span>
+                <span class="text-[11px] text-cream/50 mt-0.5">Otomatis tersimpan ke sistem kasir</span>
               </label>
-              <span id="proof-status-badge" class="text-[11px] px-2.5 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-500/30 font-medium">
-                Belum dipilih
+
+              <div id="proof-preview-box" class="hidden space-y-2">
+                <div class="relative rounded-xl overflow-hidden border border-emerald-500/30 bg-black/50">
+                  <img id="proof-preview-img" src="" alt="Pratinjau Bukti Pembayaran" class="w-full max-h-56 object-contain mx-auto" />
+                </div>
+                <div class="flex items-center justify-between text-xs">
+                  <span id="proof-filename" class="text-cream/70 truncate max-w-[220px]"></span>
+                  <button type="button" onclick="clearProofImage()" class="text-rose-400 hover:text-rose-300 font-semibold">
+                    Ganti Gambar
+                  </button>
+                </div>
+              </div>
+
+              <p id="proof-error" class="text-xs text-rose-400 hidden">
+                Mohon unggah screenshot bukti pembayaran terlebih dahulu.
+              </p>
+            </div>
+          </div>
+
+          <!-- BLOK KHUSUS BAYAR TUNAI DI KASIR -->
+          <div id="payment-cash-section" class="hidden bg-gradient-to-br from-charcoal via-obsidian to-espresso border border-gold-500/35 rounded-2xl p-5 space-y-3">
+            <div class="flex items-center justify-between border-b border-white/10 pb-3">
+              <div>
+                <p class="text-[11px] uppercase tracking-wider text-gold-400 font-semibold">Pembayaran Langsung</p>
+                <h5 class="font-serif text-xl font-bold text-cream">Bayar Tunai di Kasir</h5>
+              </div>
+              <span class="text-[11px] bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2.5 py-1 rounded-md font-semibold">
+                Tanpa Bukti Upload
               </span>
             </div>
 
-            <input type="file" id="payment-proof-input" accept="image/*" class="hidden" onchange="handleProofChange(event)" />
-
-            <label for="payment-proof-input" id="dropzone-proof"
-              class="flex flex-col items-center justify-center border-2 border-dashed border-white/15 hover:border-gold-500/50 rounded-xl p-4 cursor-pointer transition bg-charcoal/50 text-center">
-              <svg xmlns="http://www.w3.org/2000/svg" class="w-7 h-7 text-gold-400 mb-1.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
-                <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
-              </svg>
-              <span class="text-xs font-semibold text-cream">Pilih / Ambil Screenshot Bukti Transfer</span>
-              <span class="text-[11px] text-cream/50 mt-0.5">Otomatis tersimpan ke sistem kasir</span>
-            </label>
-
-            <div id="proof-preview-box" class="hidden space-y-2">
-              <div class="relative rounded-xl overflow-hidden border border-emerald-500/30 bg-black/50">
-                <img id="proof-preview-img" src="" alt="Pratinjau Bukti Pembayaran" class="w-full max-h-56 object-contain mx-auto" />
-              </div>
-              <div class="flex items-center justify-between text-xs">
-                <span id="proof-filename" class="text-cream/70 truncate max-w-[220px]"></span>
-                <button type="button" onclick="clearProofImage()" class="text-rose-400 hover:text-rose-300 font-semibold">
-                  Ganti Gambar
-                </button>
-              </div>
-            </div>
-
-            <p id="proof-error" class="text-xs text-rose-400 hidden">
-              Mohon unggah screenshot bukti pembayaran terlebih dahulu.
+            <p class="text-xs text-cream/75 leading-relaxed">
+              Pesanan Anda akan langsung masuk ke daftar kasir. Silakan lakukan pembayaran tunai sebesar <strong id="cash-exact-amount" class="text-gold-400">Rp 0</strong> di kasir dengan menyebutkan kode pesanan atau nomor meja Anda.
             </p>
-            <p id="submit-error" class="text-xs text-rose-400 hidden"></p>
           </div>
 
           <!-- Ringkasan Tiket Pesanan -->
@@ -340,6 +412,8 @@
               <span class="font-semibold text-cream" id="ticket-time">-</span>
             </div>
           </div>
+
+          <p id="submit-error" class="text-xs text-rose-400 hidden"></p>
 
           <!-- Tombol Konfirmasi Kirim Pesanan -->
           <div class="space-y-2.5 pt-1">
@@ -370,7 +444,7 @@
             </span>
             <h4 class="font-serif text-2xl sm:text-3xl font-bold text-cream">Terima Kasih!</h4>
             <p class="text-xs sm:text-sm text-cream/70 max-w-sm mx-auto">
-              Pesanan dan bukti transfer Anda sudah masuk ke daftar pesanan kasir. Mohon tunggu di meja, pesanan segera disiapkan.
+              Pesanan Anda sudah masuk ke daftar pesanan kasir. Mohon tunggu di meja, pesanan segera disiapkan.
             </p>
           </div>
 
@@ -387,12 +461,16 @@
               <span class="text-cream/50">Jam Pemesanan</span>
               <span id="success-time" class="font-semibold text-cream">-</span>
             </div>
+            <div class="flex justify-between">
+              <span class="text-cream/50">Metode Pembayaran</span>
+              <span id="success-method" class="font-semibold text-cream">-</span>
+            </div>
             <div class="border-t border-white/10 pt-2">
               <p class="text-cream/50 mb-1">Item Dipesan</p>
               <p id="success-items" class="font-medium text-cream leading-relaxed">-</p>
             </div>
             <div class="flex justify-between border-t border-white/10 pt-2">
-              <span class="text-cream/50">Total Dibayar</span>
+              <span class="text-cream/50">Total Tagihan</span>
               <span id="success-total" class="font-bold text-emerald-400 text-sm">-</span>
             </div>
           </div>
@@ -402,6 +480,30 @@
           </button>
         </div>
 
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL ZOOM QRIS BESAR -->
+  <div id="qris-zoom-modal" class="fixed inset-0 z-[60] hidden items-center justify-center bg-black/90 backdrop-blur-md p-4" onclick="closeQrisZoomModal()">
+    <div class="bg-white text-obsidian w-full max-w-md rounded-3xl p-5 space-y-4 shadow-2xl" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between border-b border-neutral-200 pb-3">
+        <div>
+          <p class="text-xs font-bold uppercase tracking-wider text-neutral-500">QRIS Pembayaran</p>
+          <p class="font-serif text-xl font-bold text-neutral-900">Aurelia Roastery</p>
+        </div>
+        <button type="button" onclick="closeQrisZoomModal()" class="px-3 py-1.5 rounded-xl bg-neutral-900 text-white text-xs font-bold">
+          Tutup ✕
+        </button>
+      </div>
+
+      <div class="flex items-center justify-center">
+        <img id="qris-zoom-image" src="" alt="QRIS Diperbesar" class="w-full max-h-[62vh] object-contain rounded-2xl" />
+      </div>
+
+      <div class="text-center bg-neutral-100 rounded-2xl py-3 px-4">
+        <p class="text-xs text-neutral-600">Total Pembayaran</p>
+        <p id="qris-zoom-amount" class="text-2xl font-extrabold text-neutral-900">Rp 0</p>
       </div>
     </div>
   </div>
@@ -455,8 +557,8 @@
   <script>
     const CAFE_CONFIG = {
       cafeName: "Aurelia Roastery & Lounge",
-      danaNumber: "08811205935",
-      danaAccountName: "Pemilik Aurelia Cafe",
+      qrisStaticPayload: "",
+      qrisFallbackImage: "images/qris-aurelia.jpg",
       totalTables: 15,
       uploadEndpoint: "https://script.google.com/macros/s/AKfycbzg8LN8P82kNHfB9ckvoBAMk8QvU8i98Klsf1JT6SPiNdmA-CdlEVUSfhjCnXx2beCeiw/exec"
     };
@@ -563,17 +665,179 @@
     let cart = {};
     let lockedOrderTime = "";
     let lockedOrderCode = "";
+    let selectedPaymentMethod = "QRIS"; // "QRIS" atau "CASH"
     let proofFile = null;
     let proofDataUrl = "";
 
     document.addEventListener("DOMContentLoaded", () => {
       detectTableFromUrl();
+      document.getElementById("qris-merchant-name").textContent = CAFE_CONFIG.cafeName;
       renderCategoryTabs();
       renderMenu();
       updateClock();
       setInterval(updateClock, 1000);
       initTableButtons();
     });
+
+    function crc16Ccitt(str) {
+      let crc = 0xFFFF;
+      for (let i = 0; i < str.length; i++) {
+        crc ^= str.charCodeAt(i) << 8;
+        for (let bit = 0; bit < 8; bit++) {
+          if ((crc & 0x8000) !== 0) {
+            crc = ((crc << 1) ^ 0x1021) & 0xFFFF;
+          } else {
+            crc = (crc << 1) & 0xFFFF;
+          }
+        }
+      }
+      return crc.toString(16).toUpperCase().padStart(4, "0");
+    }
+
+    function buildDynamicQrisPayload(staticPayload, amount) {
+      const clean = (staticPayload || "").trim();
+      if (!clean || !clean.includes("6304")) return null;
+
+      const withoutCrc = clean.slice(0, -4);
+      const tags = [];
+      let i = 0;
+
+      while (i + 4 <= withoutCrc.length) {
+        const tag = withoutCrc.slice(i, i + 2);
+        const len = parseInt(withoutCrc.slice(i + 2, i + 4), 10);
+        const valStart = i + 4;
+        const valEnd = valStart + len;
+        if (Number.isNaN(len) || valEnd > withoutCrc.length) break;
+        const val = withoutCrc.slice(valStart, valEnd);
+        if (tag !== "63") {
+          tags.push({ tag, val });
+        }
+        i = valEnd;
+      }
+
+      if (tags.length === 0) return null;
+
+      const poiIndex = tags.findIndex(t => t.tag === "01");
+      if (poiIndex >= 0) {
+        tags[poiIndex].val = "12";
+      }
+
+      const filtered = tags.filter(t => t.tag !== "54");
+      const amountStr = String(Math.round(Number(amount)));
+      const amountLen = String(amountStr.length).padStart(2, "0");
+      const amountTag = { tag: "54", val: amountStr, raw: `54${amountLen}${amountStr}` };
+
+      const countryIdx = filtered.findIndex(t => t.tag === "58");
+      const rebuiltParts = filtered.map(t => `${t.tag}${String(t.val.length).padStart(2, "0")}${t.val}`);
+      if (countryIdx >= 0) {
+        rebuiltParts.splice(countryIdx, 0, amountTag.raw);
+      } else {
+        rebuiltParts.push(amountTag.raw);
+      }
+
+      const payloadWithTag63Header = rebuiltParts.join("") + "6304";
+      const newCrc = crc16Ccitt(payloadWithTag63Header);
+      return payloadWithTag63Header + newCrc;
+    }
+
+    function renderQrisForAmount(totalPrice) {
+      const qrisImg = document.getElementById("qris-image");
+      const zoomImg = document.getElementById("qris-zoom-image");
+      const modeBadge = document.getElementById("qris-mode-badge");
+      const helperText = document.getElementById("qris-helper-text");
+      const amountPill = document.getElementById("qris-amount-pill");
+      const zoomAmount = document.getElementById("qris-zoom-amount");
+
+      const formatted = formatRupiah(totalPrice);
+      amountPill.textContent = formatted;
+      zoomAmount.textContent = formatted;
+
+      const dynamicPayload = buildDynamicQrisPayload(CAFE_CONFIG.qrisStaticPayload, totalPrice);
+      const targetSrc = dynamicPayload
+        ? `https://api.qrserver.com/v1/create-qr-code/?size=500x500&margin=10&data=${encodeURIComponent(dynamicPayload)}`
+        : CAFE_CONFIG.qrisFallbackImage;
+
+      if (dynamicPayload) {
+        modeBadge.textContent = "Nominal Otomatis";
+        helperText.textContent = "Nominal pesanan sudah terpasang langsung pada kode QRIS ini.";
+      } else {
+        modeBadge.textContent = "QRIS Kafe";
+        helperText.textContent = `Scan QRIS lalu pastikan nominal pembayaran ${formatted}.`;
+      }
+
+      qrisImg.onerror = () => {
+        const fallbackUrl = `https://api.qrserver.com/v1/create-qr-code/?size=500x500&margin=10&data=${encodeURIComponent(`QRIS-AURELIA-TOTAL-${totalPrice}`)}`;
+        qrisImg.src = fallbackUrl;
+        zoomImg.src = fallbackUrl;
+      };
+
+      qrisImg.src = targetSrc;
+      zoomImg.src = targetSrc;
+    }
+
+    function openQrisZoomModal() {
+      const modal = document.getElementById("qris-zoom-modal");
+      modal.classList.remove("hidden");
+      modal.classList.add("flex");
+    }
+
+    function closeQrisZoomModal() {
+      const modal = document.getElementById("qris-zoom-modal");
+      modal.classList.add("hidden");
+      modal.classList.remove("flex");
+    }
+
+    async function downloadQrisImage() {
+      const qrisImg = document.getElementById("qris-image");
+      const src = qrisImg ? qrisImg.src : "";
+      if (!src) return;
+
+      try {
+        const res = await fetch(src);
+        const blob = await res.blob();
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = `QRIS-Aurelia-${lockedOrderCode || "Pesanan"}.png`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+      } catch (err) {
+        window.open(src, "_blank", "noopener,noreferrer");
+      }
+    }
+
+    function openQrisTab() {
+      const qrisImg = document.getElementById("qris-image");
+      if (qrisImg && qrisImg.src) {
+        window.open(qrisImg.src, "_blank", "noopener,noreferrer");
+      }
+    }
+
+    function selectPaymentMethod(method) {
+      selectedPaymentMethod = method;
+
+      const btnQris = document.getElementById("btn-method-qris");
+      const btnCash = document.getElementById("btn-method-cash");
+      const qrisSection = document.getElementById("payment-qris-section");
+      const cashSection = document.getElementById("payment-cash-section");
+
+      document.getElementById("submit-error").classList.add("hidden");
+      document.getElementById("proof-error").classList.add("hidden");
+
+      if (method === "QRIS") {
+        btnQris.className = "flex items-center justify-center gap-2 py-3 px-3 rounded-xl border text-xs sm:text-sm font-bold transition bg-gold-500 text-obsidian border-gold-400 shadow-md shadow-gold-500/20";
+        btnCash.className = "flex items-center justify-center gap-2 py-3 px-3 rounded-xl border text-xs sm:text-sm font-bold transition bg-obsidian text-cream/80 border-white/15 hover:border-gold-500/40";
+        qrisSection.classList.remove("hidden");
+        cashSection.classList.add("hidden");
+      } else {
+        btnCash.className = "flex items-center justify-center gap-2 py-3 px-3 rounded-xl border text-xs sm:text-sm font-bold transition bg-gold-500 text-obsidian border-gold-400 shadow-md shadow-gold-500/20";
+        btnQris.className = "flex items-center justify-center gap-2 py-3 px-3 rounded-xl border text-xs sm:text-sm font-bold transition bg-obsidian text-cream/80 border-white/15 hover:border-gold-500/40";
+        qrisSection.classList.add("hidden");
+        cashSection.classList.remove("hidden");
+      }
+    }
 
     function detectTableFromUrl() {
       const params = new URLSearchParams(window.location.search);
@@ -853,13 +1117,15 @@
         </div>
       `).join("");
 
-      document.getElementById("dana-number-text").textContent = CAFE_CONFIG.danaNumber;
+      renderQrisForAmount(totalPrice);
       document.getElementById("payment-exact-amount").textContent = formatRupiah(totalPrice);
+      document.getElementById("cash-exact-amount").textContent = formatRupiah(totalPrice);
       document.getElementById("ticket-code").textContent = lockedOrderCode;
       document.getElementById("ticket-table").textContent = currentTable;
       document.getElementById("ticket-name").textContent = customerName;
       document.getElementById("ticket-time").textContent = lockedOrderTime;
 
+      selectPaymentMethod("QRIS");
       document.getElementById("submit-error").classList.add("hidden");
       document.getElementById("step-order-review").classList.add("hidden");
       document.getElementById("step-order-success").classList.add("hidden");
@@ -925,8 +1191,9 @@
       const notes = document.getElementById("order-notes").value.trim();
       const { items, totalPrice } = getCartSummary();
       const submitError = document.getElementById("submit-error");
+      const isQris = selectedPaymentMethod === "QRIS";
 
-      if (!proofFile || !proofDataUrl) {
+      if (isQris && (!proofFile || !proofDataUrl)) {
         document.getElementById("proof-error").classList.remove("hidden");
         return;
       }
@@ -944,12 +1211,13 @@
       const btn = document.getElementById("btn-submit-order");
       const originalBtnHtml = btn.innerHTML;
       btn.disabled = true;
-      btn.innerHTML = `<span>Mengirim Pesanan & Bukti Bayar...</span>`;
+      btn.innerHTML = `<span>Mengirim Pesanan...</span>`;
       submitError.classList.add("hidden");
 
-      const ext = proofFile.name.split(".").pop() || "jpg";
+      const ext = proofFile ? (proofFile.name.split(".").pop() || "jpg") : "jpg";
       const safeName = customerName.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "pelanggan";
-      const fileName = `${lockedOrderCode}-${safeName}.${ext}`;
+      const fileName = isQris ? `${lockedOrderCode}-${safeName}.${ext}` : "";
+      const paymentLabel = isQris ? "QRIS" : "Tunai di Kasir";
 
       const itemsSummary = items
         .map(item => `${item.name} (${item.qty}x)${item.note ? ` [${item.note}]` : ""}`)
@@ -967,9 +1235,9 @@
             itemsSummary,
             notes,
             totalPrice,
-            paymentMethod: `DANA (${CAFE_CONFIG.danaNumber})`,
-            imageBase64: proofDataUrl,
-            mimeType: proofFile.type || "image/jpeg",
+            paymentMethod: paymentLabel,
+            imageBase64: isQris ? proofDataUrl : "",
+            mimeType: isQris ? (proofFile.type || "image/jpeg") : "",
             fileName
           })
         });
@@ -983,6 +1251,7 @@
         document.getElementById("success-code").textContent = lockedOrderCode;
         document.getElementById("success-customer").textContent = `Meja ${currentTable} • ${customerName}`;
         document.getElementById("success-time").textContent = lockedOrderTime;
+        document.getElementById("success-method").textContent = paymentLabel;
         document.getElementById("success-items").textContent = itemsSummary || "-";
         document.getElementById("success-total").textContent = formatRupiah(totalPrice);
 
@@ -1001,6 +1270,7 @@
     function finishAndResetOrder() {
       clearCart();
       clearProofImage();
+      selectPaymentMethod("QRIS");
       document.getElementById("customer-name").value = "";
       document.getElementById("order-notes").value = "";
       closeCheckoutModal();
